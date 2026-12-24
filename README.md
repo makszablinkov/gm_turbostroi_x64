@@ -24,3 +24,8 @@
    Metrostroi: Simulation acceleration ENABLED!
    ```
 
+## Оригинальный репозиторий
+Проект является современной 64-битной C++17-переработкой оригинального модуля **Turbostroi** от автора Metrostroi (Black Phoenix):
+- Оригинал (32-bit): https://github.com/PhoenixBlack/gm_turbostroi
+
+
