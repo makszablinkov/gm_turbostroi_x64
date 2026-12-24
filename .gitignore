@@ -1,0 +1,7 @@
+﻿*.o
+*.obj
+*.dll
+*.pdb
+*.lib
+*.exp
+*.exe

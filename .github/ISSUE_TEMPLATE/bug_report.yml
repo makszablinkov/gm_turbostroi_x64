@@ -1,0 +1,56 @@
+name: "🐛 Bug Report / Сообщить об ошибке"
+description: "Report a crash, loading issue, or bug in gm_turbostroi_x64"
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за репорт! Заполните поля ниже — это поможет быстрее найти и исправить проблему.
+        Thanks for reporting! Please fill out the details below so we can reproduce and fix the issue.
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: "Версия релиза / Release Version"
+      options:
+        - "v1.1.0"
+        - "v1.0.0"
+        - "Self-compiled (из исходников)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: "Где запущено / Environment"
+      options:
+        - "Singleplayer / Listen Server (Одиночная игра / Локальный сервер)"
+        - "Dedicated Server (srcds_win64.exe)"
+    validations:
+      required: true
+
+  - type: input
+    id: map_trains
+    attributes:
+      label: "Карта и поезда / Map & Trains"
+      placeholder: "Например: gm_metro_nekrasovskaya_line_v6, 4x 81-717"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Описание проблемы / Description"
+      placeholder: "Что именно случилось? Как воспроизвести? (вылет, не грузится DLL, ошибки Lua и т.д.)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Логи консоли / Console Logs"
+      description: "Вставьте строки с Metrostroi / Turbostroi из консоли (если есть)."
+      render: text
+    validations:
+      required: false
