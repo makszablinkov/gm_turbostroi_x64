@@ -136,6 +136,12 @@ static int API_RegisterSystem(lua_State* state) {
     const char* name = LUA->GetString(1);
     const char* path = LUA->GetString(2);
     if (name && path) {
+        for (auto& existing : g_registered_systems) {
+            if (existing.first == name) {
+                existing.second = path;
+                return 0;
+            }
+        }
         g_registered_systems.emplace_back(name, path);
     }
     return 0;
@@ -234,23 +240,28 @@ static int API_ReadAvailable(lua_State* state) {
 
 static int API_SetTargetTime(lua_State* state) {
     if (LUA->IsType(1, Type::Number)) {
-        g_target_time.store(LUA->GetNumber(1));
-        g_has_external_time.store(true);
+        g_target_time.store(LUA->GetNumber(1), std::memory_order_relaxed);
+        g_has_external_time.store(true, std::memory_order_relaxed);
     }
-    std::string msg;
+    std::vector<std::string> batch;
     {
         std::lock_guard<std::mutex> lk(g_print_mtx);
-        if (!g_print_queue.empty()) {
-            msg = g_print_queue.front();
+        int count = 0;
+        while (!g_print_queue.empty() && count < 16) {
+            batch.push_back(std::move(g_print_queue.front()));
             g_print_queue.pop_front();
+            ++count;
         }
     }
-    if (!msg.empty()) {
+    if (!batch.empty()) {
         LUA->PushSpecial(SPECIAL_GLOB);
         LUA->GetField(-1, "Msg");
-        LUA->PushString(msg.c_str());
-        LUA->Call(1, 0);
-        LUA->Pop();
+        for (const auto& msg : batch) {
+            LUA->Push(-1);
+            LUA->PushString(msg.c_str());
+            LUA->Call(1, 0);
+        }
+        LUA->Pop(2);
     }
     return 0;
 }
@@ -339,7 +350,7 @@ GMOD_MODULE_OPEN() {
     LUA->GetField(-1, "Msg");
     char banner[256];
     std::snprintf(banner, sizeof(banner),
-        "Metrostroi: Clean C++17 Turbostroi x64 initialized (%u CPU threads)!\n",
+        "Metrostroi: Clean C++17 Turbostroi x64 v1.1 initialized (%u CPU threads)!\n",
         std::thread::hardware_concurrency());
     LUA->PushString(banner);
     LUA->Call(1, 0);

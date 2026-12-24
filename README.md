@@ -1,31 +1,69 @@
-﻿<p align="center"><img src="assets/ai-notice.gif" alt="Внимание: использовалась нейросеть в разработке данного репозитория" width="760"></p>
+﻿# gm_turbostroi_x64
 
-# gm_turbostroi_x64
+64-битный ускоритель **Turbostroi** для **Garry's Mod** и **Metrostroi Subway Simulator** (Windows x64).
 
-Чистая 64-битная реализация **Turbostroi** (`gmsv_turbostroi_win64.dll`) на **C++17 + LuaJIT** для **Garry's Mod (ветка `x86-64`)** и **Metrostroi Subway Simulator**.
+## Зачем это нужно?
+В Metrostroi каждый вагон поезда постоянно просчитывает электрику, пневматику, АРС и реле. По умолчанию Garry's Mod считает всё это в **одном потоке процессора**, из-за чего даже на мощном ПК при спавне 1–2 составов FPS падает до 15–20.
 
-## Особенности
-- Поддержка **64-битного клиента (`gmod_win64`)** и **64-битного выделенного сервера (`srcds_win64`)**.
-- Корректное завершение и `join` всех рабочих потоков в `GMOD_MODULE_CLOSE()` и `API_DeinitializeTrain()` через `std::shared_ptr` + `std::condition_variable` — **без крашей при `reload` и смене карты**.
-- Многопоточная симуляция систем поездов (электрика, пневматика, БУВ/БУКП, АРС) на всех доступных ядрах процессора.
+**`gm_turbostroi_x64`** выносит расчёт систем поездов на **все ядра процессора**. Результат:
+- заметно выше и стабильнее FPS в одиночной игре и на выделенном сервере;
+- работает на современном 64-битном Garry's Mod (где старый 32-битный Turbostroi не запускается);
+- **не вылетает** при перезагрузке карты (`reload`) и смене карты.
 
-## Структура проекта
-- `src/gmsv_turbostroi_win64.cpp` — основной GMod C++17 бинарный модуль и менеджер потоков
-- `src/luajit_worker.cpp` — изолированный LuaJIT-воркер для потоков вагонов
-- `src/turbostroi_shared.h` — общие структуры данных и синхронизация
+---
 
-## Установка (Windows x64)
-1. Скопируйте `gmsv_turbostroi_win64.dll` в папку `garrysmod/lua/bin/`.
-2. Убедитесь, что в `garrysmod/lua/bin/` также присутствует `gmsv_turbostroi_win32.dll` (скрипт проверки Metrostroi проверяет наличие этого имени файла перед вызовом `require("turbostroi")`, после чего 64-битный GMod/SRCDS загружает `gmsv_turbostroi_win64.dll`).
-3. При запуске карты в консоли должно появиться:
+## Как установить (пошагово, за 1 минуту)
+
+### Шаг 1. Скачайте архив
+1. Справа на этой странице откройте раздел **[Releases](https://github.com/makszablinkov/gm_turbostroi_x64/releases)**.
+2. В самом верхнем релизе нажмите на файл **`gm_turbostroi_x64.zip`**, чтобы скачать его.
+
+### Шаг 2. Откройте папку с Garry's Mod
+- **Самый простой способ (через Steam):**  
+  Откройте Steam → нажмите ПКМ по **Garry's Mod** → **Управление** → **Посмотреть локальные файлы**.
+- Обычно это папка:
+  ```text
+  C:\Program Files (x86)\Steam\steamapps\common\GarrysMod\
+  ```
+- *(Если ставите на выделенный сервер **SRCDS** — просто откройте корневую папку вашего сервера, где лежит папка `garrysmod`.)*
+
+### Шаг 3. Распакуйте архив
+Откройте скачанный `gm_turbostroi_x64.zip` и **перетащите папку `garrysmod` из архива прямо в открытую папку `GarrysMod`**.  
+Если Windows спросит про слияние папок или замену файлов — нажмите **«Да» / «Заменить»**.
+
+> **Что именно скопируется?**  
+> В папке `GarrysMod\garrysmod\lua\bin\` появятся два файла:
+> - `gmsv_turbostroi_win64.dll` — сам 64-битный ускоритель;
+> - `gmsv_turbostroi_win32.dll` — пустой файл-заглушка (0 байт). Он нужен только из-за старой проверки внутри самого мода Metrostroi — без файла с таким именем Metrostroi не разрешит запустить 64-битную версию. **Удалять его не нужно!**
+
+### Шаг 4. Проверьте, что всё заработало
+1. Запустите Garry's Mod и загрузите **любую карту Metrostroi**.
+2. Откройте консоль клавишей **`~` (Ё)** и пролистайте чуть вверх.
+3. Вы должны увидеть вот эти строки:
    ```text
-   Metrostroi: Clean C++17 Turbostroi x64 initialized (N CPU threads)!
+   Metrostroi: Trying to load simulation acceleration DLL...
+   Metrostroi: Founded. System: Windows
+   Metrostroi: Clean C++17 Turbostroi x64 v1.1 initialized (N CPU threads)!
    Metrostroi: Turbostroi DLL be loaded successfuly.
    Metrostroi: Simulation acceleration ENABLED!
    ```
+Если написано **`Simulation acceleration ENABLED!`** — поздравляем, ускорение работает!
+
+---
+
+## Частые вопросы
+
+- **Почему в архиве два файла, если версия 64-битная?**  
+  64-битный Garry's Mod всегда загружает только `gmsv_turbostroi_win64.dll`. Но сам мод Metrostroi перед этим проверяет, существует ли файл `gmsv_turbostroi_win32.dll`. Поэтому в архиве уже лежит пустой файл-заглушка (0 байт), чтобы у вас всё заработало сразу после распаковки.
+- **Это безопасно? Ничего не сломает?**  
+  Да, модуль ничего не меняет в файлах игры и не трогает поезда — он только распараллеливает вычисления систем Metrostroi. Чтобы удалить его, достаточно удалить два файла `gmsv_turbostroi_win*.dll` из папки `garrysmod\lua\bin\`.
+
+---
 
 ## Оригинальный репозиторий
 Проект является современной 64-битной C++17-переработкой оригинального модуля **Turbostroi** от автора Metrostroi (Black Phoenix):
 - Оригинал (32-bit): https://github.com/PhoenixBlack/gm_turbostroi
 
+---
 
+<p align="center"><img src="assets/ai-notice.gif" alt="Внимание: использовалась нейросеть в разработке данного репозитория" width="760"></p>
