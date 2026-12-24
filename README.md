@@ -2,14 +2,22 @@
 
 Чистая 64-битная реализация **Turbostroi** (`gmsv_turbostroi_win64.dll`) на **C++17 + LuaJIT** для **Garry's Mod (ветка `x86-64`)** и **Metrostroi Subway Simulator**.
 
-## Что это за репозиторий?
-Оригинальный Turbostroi для Metrostroi часто крашил 64-битный клиент/сервер при `reload`, смене карты или удалении составов.  
-Этот проект — переработанный многопоточный C++17 модуль ускорения симуляции систем поездов:
+## Особенности
 - Поддержка **64-битного клиента (`gmod_win64`)** и **64-битного выделенного сервера (`srcds_win64`)**.
-- Корректное завершение и `join` всех рабочих потоков в `GMOD_MODULE_CLOSE()` и `API_DeinitializeTrain()` через `std::shared_ptr` + `std::condition_variable` — **без крашей при `reload`**.
-- Полная утилизация многоядерного процессора для электрики и пневматики поездов.
+- Корректное завершение и `join` всех рабочих потоков в `GMOD_MODULE_CLOSE()` и `API_DeinitializeTrain()` через `std::shared_ptr` + `std::condition_variable` — **без крашей при `reload` и смене карты**.
+- Многопоточная симуляция систем поездов (электрика, пневматика, БУВ/БУКП, АРС) на всех доступных ядрах процессора.
 
-## Статус разработки
-- Основная ветка **`main`** пока содержит только описание проекта.
-- Вся активная разработка и исходный код находятся в ветке **`dev`**.
-- После финального тестирования стабильная версия будет влита в `main` и опубликована в разделе **Releases** вместе со скомпилированной `.dll`.
+## Структура проекта
+- `src/gmsv_turbostroi_win64.cpp` — основной GMod C++17 бинарный модуль и менеджер потоков
+- `src/luajit_worker.cpp` — изолированный LuaJIT-воркер для потоков вагонов
+- `src/turbostroi_shared.h` — общие структуры данных и синхронизация
+
+## Установка (Windows x64)
+1. Скопируйте `gmsv_turbostroi_win64.dll` в папку `garrysmod/lua/bin/`.
+2. Убедитесь, что в `garrysmod/lua/bin/` также присутствует `gmsv_turbostroi_win32.dll` (скрипт проверки Metrostroi проверяет наличие этого имени файла перед вызовом `require("turbostroi")`, после чего 64-битный GMod/SRCDS загружает `gmsv_turbostroi_win64.dll`).
+3. При запуске карты в консоли должно появиться:
+   ```text
+   Metrostroi: Clean C++17 Turbostroi x64 initialized (N CPU threads)!
+   Metrostroi: Turbostroi DLL be loaded successfuly.
+   Metrostroi: Simulation acceleration ENABLED!
+   ```
