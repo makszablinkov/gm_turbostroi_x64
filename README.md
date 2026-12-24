@@ -1,3 +1,5 @@
+﻿<p align="center"><img src="assets/ai-notice.gif" alt="Внимание: использовалась нейросеть в разработке данного репозитория" width="760"></p>
+
 # gm_turbostroi_x64
 
 Чистая 64-битная реализация **Turbostroi** (`gmsv_turbostroi_win64.dll`) на **C++17 + LuaJIT** для **Garry's Mod (ветка `x86-64`)** и **Metrostroi Subway Simulator**.
@@ -21,3 +23,4 @@
    Metrostroi: Turbostroi DLL be loaded successfuly.
    Metrostroi: Simulation acceleration ENABLED!
    ```
+
