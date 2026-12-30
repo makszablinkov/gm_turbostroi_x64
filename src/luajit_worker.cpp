@@ -1,4 +1,4 @@
-// LuaJIT x64 worker thread for clean C++17 Turbostroi
+﻿// LuaJIT x64 worker thread for clean C++17 Turbostroi
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -141,7 +141,7 @@ static void ThreadSimulation(std::shared_ptr<ThreadUserData> ud) {
             ud->current_time = tgt;
         }
 
-        lua_pushnumber(L, now_sec);
+        lua_pushnumber(L, ud->current_time);
         lua_setglobal(L, "CurrentTime");
 
         lua_getglobal(L, "Think");
@@ -255,7 +255,7 @@ std::shared_ptr<ThreadUserData> CreateTrainWorker(
     }
 
     auto ud = std::make_shared<ThreadUserData>();
-    ud->current_time = curtime;
+    ud->current_time = g_has_external_time.load() ? curtime : GetClockSeconds();
     ud->L = L;
 
     lua_pushlightuserdata(L, ud.get());
