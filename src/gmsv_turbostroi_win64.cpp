@@ -76,7 +76,9 @@ static int API_InitializeTrain(lua_State* state) {
     LUA->Pop(2);
 
     g_target_time.store(curtime);
-    g_has_external_time.store(true);
+    // Do NOT set g_has_external_time=true here: official Metrostroi commented out
+    // Turbostroi.SetTargetTime(CurTime()), so workers must advance via steady_clock
+    // unless an external caller explicitly invokes SetTargetTime().
 
     std::vector<std::pair<std::string, std::string>> files;
     files.emplace_back("metrostroi/sv_turbostroi_v2.lua", ReadCachedLuaFile(LUA, "metrostroi/sv_turbostroi_v2.lua"));
@@ -97,6 +99,14 @@ static int API_InitializeTrain(lua_State* state) {
     }
     LUA->PushNumber(wid);
     LUA->SetField(1, "_sim_userdata");
+
+    LUA->PushSpecial(SPECIAL_GLOB);
+    LUA->GetField(-1, "Msg");
+    char msg[128];
+    std::snprintf(msg, sizeof(msg), "Turbostroi x64: Initialized train worker #%d (%zu systems)\n", wid, pending.size());
+    LUA->PushString(msg);
+    LUA->Call(1, 0);
+    LUA->Pop();
     return 0;
 }
 
@@ -136,12 +146,6 @@ static int API_RegisterSystem(lua_State* state) {
     const char* name = LUA->GetString(1);
     const char* path = LUA->GetString(2);
     if (name && path) {
-        for (auto& existing : g_registered_systems) {
-            if (existing.first == name) {
-                existing.second = path;
-                return 0;
-            }
-        }
         g_registered_systems.emplace_back(name, path);
     }
     return 0;
@@ -227,7 +231,25 @@ static int API_RecvMessage(lua_State* state) {
     return 0;
 }
 
+static void FlushPrintQueue(ILuaBase* lua) {
+    std::deque<std::string> msgs;
+    {
+        std::lock_guard<std::mutex> lk(g_print_mtx);
+        if (g_print_queue.empty()) return;
+        msgs.swap(g_print_queue);
+    }
+    lua->PushSpecial(SPECIAL_GLOB);
+    lua->GetField(-1, "Msg");
+    for (const auto& msg : msgs) {
+        lua->Push(-1);
+        lua->PushString(msg.c_str());
+        lua->Call(1, 0);
+    }
+    lua->Pop(2);
+}
+
 static int API_ReadAvailable(lua_State* state) {
+    FlushPrintQueue(LUA);
     auto ud = GetWorkerFromArg1(LUA);
     int cnt = 0;
     if (ud) {
@@ -240,29 +262,10 @@ static int API_ReadAvailable(lua_State* state) {
 
 static int API_SetTargetTime(lua_State* state) {
     if (LUA->IsType(1, Type::Number)) {
-        g_target_time.store(LUA->GetNumber(1), std::memory_order_relaxed);
-        g_has_external_time.store(true, std::memory_order_relaxed);
+        g_target_time.store(LUA->GetNumber(1));
+        g_has_external_time.store(true);
     }
-    std::vector<std::string> batch;
-    {
-        std::lock_guard<std::mutex> lk(g_print_mtx);
-        int count = 0;
-        while (!g_print_queue.empty() && count < 16) {
-            batch.push_back(std::move(g_print_queue.front()));
-            g_print_queue.pop_front();
-            ++count;
-        }
-    }
-    if (!batch.empty()) {
-        LUA->PushSpecial(SPECIAL_GLOB);
-        LUA->GetField(-1, "Msg");
-        for (const auto& msg : batch) {
-            LUA->Push(-1);
-            LUA->PushString(msg.c_str());
-            LUA->Call(1, 0);
-        }
-        LUA->Pop(2);
-    }
+    FlushPrintQueue(LUA);
     return 0;
 }
 
@@ -350,7 +353,7 @@ GMOD_MODULE_OPEN() {
     LUA->GetField(-1, "Msg");
     char banner[256];
     std::snprintf(banner, sizeof(banner),
-        "Metrostroi: Clean C++17 Turbostroi x64 v1.1 initialized (%u CPU threads)!\n",
+        "Metrostroi: Clean C++17 Turbostroi x64 v1.1.1 initialized (%u CPU threads)!\n",
         std::thread::hardware_concurrency());
     LUA->PushString(banner);
     LUA->Call(1, 0);

@@ -1,4 +1,4 @@
-// LuaJIT x64 worker thread for clean C++17 Turbostroi
+﻿// LuaJIT x64 worker thread for clean C++17 Turbostroi
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -130,19 +130,12 @@ static int thread_recvmessages(lua_State* L) {
 
 static void ThreadSimulation(std::shared_ptr<ThreadUserData> ud) {
     lua_State* L = static_cast<lua_State*>(ud->L);
-    int last_affinity = 0;
 
     while (ud && !ud->finished.load()) {
-        int aff = g_sim_affinity.load(std::memory_order_relaxed);
-        if (aff != 0 && aff != last_affinity) {
-            SetThreadAffinityMask(GetCurrentThread(), static_cast<DWORD_PTR>(aff));
-            last_affinity = aff;
-        }
-
         lua_settop(L, 0);
 
-        bool has_ext = g_has_external_time.load(std::memory_order_relaxed);
-        double tgt = has_ext ? g_target_time.load(std::memory_order_relaxed) : GetClockSeconds();
+        double tgt = g_has_external_time.load() ? g_target_time.load() : GetClockSeconds();
+        double now_sec = GetClockSeconds();
         bool idle = !(ud->current_time < tgt);
         if (!idle) {
             ud->current_time = tgt;
@@ -262,7 +255,7 @@ std::shared_ptr<ThreadUserData> CreateTrainWorker(
     }
 
     auto ud = std::make_shared<ThreadUserData>();
-    ud->current_time = curtime;
+    ud->current_time = g_has_external_time.load() ? curtime : GetClockSeconds();
     ud->L = L;
 
     lua_pushlightuserdata(L, ud.get());
